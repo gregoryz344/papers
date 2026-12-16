@@ -1,0 +1,94 @@
+---
+title: API Authentication & Credentials
+description: Overview of authentication types and authorization keys available in Hyperswitch.
+---
+
+
+Hyperswitch supports multiple API key types, each designed for different authentication and authorization use cases.
+
+## When to Use Each Key
+
+| Key | Header | Why you need it |
+|-----|--------|-----------------|
+| API key | `api-key: <api-key>` | Authenticates requests from your server |
+| Publishable key | `api-key: <publishable-key>` | Lets your client app act on one payment without exposing your API key. Send the payment's `client_secret` in the request too |
+| Admin API key | `Authorization: admin-api-key=<admin-key>` | Performs privileged setup and account management |
+
+Each endpoint's page shows the keys it accepts.
+
+<Note>
+For security, **never expose secret or admin keys in client-side or mobile code**. Use publishable keys for public contexts.
+</Note>
+
+## 1. API Key (Secret Key)
+
+- **Primary merchant authentication key for server-side API requests.**
+- Environment-specific prefix: `snd_` in sandbox and `prd_` in production, for example `snd_c69***`.
+- Used for server to server requests.
+- This key can be **generated and managed from the [Hyperswitch dashboard (sandbox)](https://app.hyperswitch.io/dashboard/developer-api-keys)**.
+
+- **Never expose this key in public code.**
+
+Most APIs take the key in the `api-key` header:
+
+```http
+api-key: <api-key>
+```
+
+## 2. Admin API Key
+
+- **Administrative key** with elevated privileges.
+- Used for system-level operations such as creating merchant and connector accounts.
+- Should only be used in secure, internal workflows. Treat it as highly confidential.
+- Some API calls require an admin API key. **Do not confuse this with a regular API Key.**
+- The **admin API key is a configuration value that can be set at the time of deploying the Hyperswitch server**.
+- **Admin API keys for the hosted Hyperswitch environments (sandbox/production) are managed by Juspay and are not provided publicly.**
+
+<Check>
+You do **not** generate this key from the dashboard.  
+Instead, **set your Admin API Key in your deployment configuration**:
+
+**For Docker Compose:**  
+Update the value in your `docker_compose.toml` file:
+</Check>
+
+```toml
+# docker_compose.toml
+admin_api_key = "your_admin_key_here"
+```
+<Check> **For Helm Chart deployments:** Set the admin API key in your `values.yaml` file. </Check>
+
+```yaml
+# values.yaml
+adminApiKey: your_admin_key_here
+```
+<Note> Do **not** expose your admin API key publicly. Only trusted entities and trusted applications should have access to this value. </Note>
+
+Check the Docker Compose example for extra clarity:
+[See example in the Hyperswitch repository](https://github.com/juspay/hyperswitch/blob/main/config/docker_compose.toml)
+
+
+Send admin credentials using the same header format wherever it is required:
+
+```http
+Authorization: admin-api-key=<admin-key>
+```
+
+The admin API key isn't accepted in the `api-key` header.
+
+## 3. Publishable Key
+
+- **Client-side key** with limited permissions.
+- Safe for use in public client-side (web or mobile) code.
+- Prefix: `pk_{environment}_{uuid}`, for example `pk_snd_3b3***`.
+- Generated during merchant account creation.
+
+Send the publishable key in the `api-key` header, and send the payment's `client_secret` in the request body or as a query parameter, as each endpoint's page shows:
+
+```http
+api-key: <publishable-key>
+```
+
+<Check>
+Get your [API Key](https://app.hyperswitch.io/dashboard/developer-api-keys) and [Publishable Key](https://app.hyperswitch.io/home) from the Hyperswitch dashboard.
+</Check>
